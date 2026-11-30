@@ -40,7 +40,8 @@
     "GTNH-Dev-Doc",
     "gtnh-nightly-updater",
     "Dupes-Exploits-GTNH",
-    "Mobile-Issues-Tracker"
+    "Mobile-Issues-Tracker",
+    "Dev-Requests"
   ],
 
   // Used only when "filterMode" is "customProperty".
