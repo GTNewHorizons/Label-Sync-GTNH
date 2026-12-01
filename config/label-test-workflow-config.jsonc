@@ -105,9 +105,10 @@
     // { "label": "Affects Balance", "reviewer": "teams/balance-team", "when": "afterApproval" },
     // { "label": "Needs Art Review", "reviewer": "teams/art", "when": "afterApproval", "approvedBy": "teams/developers, UltraProdigy" }
     { "label": "Requires Admin", "reviewer": "teams/admin" },
-    { "label": "Affects Balance", "reviewer": "teams/game-balance-leads", "when": "afterApproval", "approvedBy": "teams/developers" },
+    { "label": "Affects Balance", "reviewer": "teams/game-balance-leads", "when": "afterApproval", "approvedBy": "teams/game-balance-review" },
     { "label": "Type: Quest", "reviewer": "UltraProdigy" },
-    { "label": "Asset Change", "reviewer": "teams/admin" }
+    { "label": "Asset Change", "reviewer": "teams/admin" },
+    { "label": "Performance", "reviewer": "teams/performance-review" }
   ],
 
   // Chooses which repositories 05 - Distribute-Label-Workflow installs the Label Test workflows in. This is
