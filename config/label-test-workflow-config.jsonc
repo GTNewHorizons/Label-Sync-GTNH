@@ -106,6 +106,7 @@
     // { "label": "Needs Art Review", "reviewer": "teams/art", "when": "afterApproval", "approvedBy": "teams/developers, UltraProdigy" }
     { "label": "Requires Admin", "reviewer": "teams/admin" },
     { "label": "Affects Balance", "reviewer": "teams/game-balance-leads", "when": "afterApproval", "approvedBy": "teams/game-balance-review" },
+    { "label": "Affects Balance", "reviewer": "teams/game-balance-review" },
     { "label": "Type: Quest", "reviewer": "UltraProdigy" },
     { "label": "Asset Change", "reviewer": "teams/admin" },
     { "label": "Performance", "reviewer": "teams/performance-review" }
