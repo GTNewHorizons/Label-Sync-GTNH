@@ -89,7 +89,7 @@ test("the reusable label test routes policy and refresh events inside one job", 
   // GITHUB_TOKEN reruns the policy run after a review, so the configured App needs no Actions access.
   assert.match(workflow, /actions:\s*write/);
   assert.match(workflow, /RERUN_TOKEN:\s*\$\{\{ github\.token \}\}/);
-  assert.match(workflow, /jobs:\s*\n\s*label-test:\s*\n\s*runs-on:/);
+  assert.match(workflow, /jobs:\s+label-test:\s+runs-on: ubuntu-latest\s+if: github\.event_name != 'merge_group'\s*$/m);
   assert.equal(workflow.match(/^ {2}[a-z0-9-]+:$/gm).length, 1);
   assert.match(workflow, /name: Download review context\s*\n\s*if:\s*\$\{\{ github\.event_name == 'workflow_run' \}\}/);
   assert.match(workflow, /uses:\s*actions\/download-artifact@v8/);

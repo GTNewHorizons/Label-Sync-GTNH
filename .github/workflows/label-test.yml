@@ -38,9 +38,11 @@ permissions:
   pull-requests: read
   statuses: write
 
+# Keep the required check name on queue commits. Labels and approvals are checked on each PR.
 jobs:
   label-test:
     runs-on: ubuntu-latest
+    if: github.event_name != 'merge_group'
 
     steps:
       - name: Download review context
