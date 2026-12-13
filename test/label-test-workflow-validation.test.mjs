@@ -5,6 +5,7 @@ import { validateLabelTestWorkflowConfig } from "../scripts/lib/config-validatio
 
 test("validateLabelTestWorkflowConfig accepts empty required labels", () => {
   const config = validateLabelTestWorkflowConfig({
+    mergeQueueRepositories: ["Example-Org/Special-Repo"],
     requiredLabels: [],
     failingLabels: ["Blocked"],
     ignoredPullRequestAuthors: [" github-actions[bot] "],
@@ -24,6 +25,7 @@ test("validateLabelTestWorkflowConfig accepts empty required labels", () => {
     },
   });
 
+  assert.deepEqual(config.mergeQueueRepositories, new Set(["example-org/special-repo"]));
   assert.deepEqual(config.requiredLabels, []);
   assert.deepEqual(config.failingLabels, ["Blocked"]);
   assert.deepEqual(config.ignoredPullRequestAuthors, ["github-actions[bot]"]);

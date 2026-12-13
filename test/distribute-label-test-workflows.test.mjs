@@ -325,7 +325,7 @@ test("processDistributionRepositories skips an empty repository and continues", 
   ], {
     token: "token",
     deliveryMode: "open_pr",
-    content: "name: Generated workflow\n",
+    workflowsFor: () => [],
     dryRun: false,
     api,
     write: async (token, repository) => {
@@ -358,7 +358,7 @@ test("processDistributionRepositories forwards the generated workflow set to its
   ], {
     token: "token",
     deliveryMode: "direct_commit",
-    workflows,
+    workflowsFor: () => workflows,
     dryRun: false,
     preflight: async () => ({
       defaultBranch: "main",
@@ -442,7 +442,7 @@ test("processDistributionRepositories records a blocked repository and keeps goi
   ], {
     token: "token",
     deliveryMode: "direct_commit",
-    workflows: [],
+    workflowsFor: () => [],
     dryRun: false,
     preflight,
     write: async (token, repository) => {
@@ -499,7 +499,7 @@ test("dry run reports a protected repository instead of claiming it would be wri
   ], {
     token: "token",
     deliveryMode: "direct_commit",
-    workflows: workflowSet,
+    workflowsFor: () => workflowSet,
     dryRun: true,
     api,
   });
@@ -527,7 +527,7 @@ test("processDistributionRepositories stops after the first unexpected failure",
   ], {
     token: "token",
     deliveryMode: "open_pr",
-    content: "name: Generated workflow\n",
+    workflowsFor: () => [],
     dryRun: false,
     preflight: async () => ({
       defaultBranch: "main",
@@ -685,7 +685,7 @@ test("generateCallerWorkflows emits one dispatcher job and one unprivileged revi
   ]);
 
   const policy = byPath.get(".github/workflows/label-test.yml");
-  assert.match(policy, /merge_group:\s+types: \[checks_requested\]/);
+  assert.doesNotMatch(policy, /merge_group/);
   assert.match(policy, /pull_request_target:/);
   assert.match(policy, /workflow_run:/);
   assert.match(policy, /uses: fork-owner\/Label-Sync\/\.github\/workflows\/label-test\.yml@main/);
@@ -746,6 +746,16 @@ test("generateCallerWorkflows emits one dispatcher job and one unprivileged revi
 
   // Commands arrive by repository_dispatch, so no repository gets a comment caller.
   assert.equal(byPath.has(".github/workflows/label-test-commands.yml"), false);
+});
+
+test("only opted-in repositories request merge group checks on the policy workflow", () => {
+  const options = { sourceRepository: "example/Label-Sync", sourceRef: "master" };
+  const [policy, refresh] = generateCallerWorkflows({ ...options, mergeQueue: true });
+  const [ordinary, ordinaryRefresh] = generateCallerWorkflows(options);
+  const trigger = "  merge_group:\n    types: [checks_requested]\n";
+  assert.ok(policy.content.includes(trigger));
+  assert.equal(policy.content.replace(trigger, ""), ordinary.content);
+  assert.deepEqual(refresh, ordinaryRefresh);
 });
 
 test("normalizeDeliveryMode accepts workflow choice labels", () => {
@@ -878,7 +888,7 @@ test("processDistributionRepositories forwards the paths to remove to its writer
   await processDistributionRepositories([{ full_name: "example/ready" }], {
     token: "token",
     deliveryMode: "direct_commit",
-    workflows: workflowSet,
+    workflowsFor: () => workflowSet,
     legacyPaths,
     dryRun: false,
     preflight: async () => ({ defaultBranch: "main", defaultRef: { object: { sha: "default-sha" } } }),

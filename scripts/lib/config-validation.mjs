@@ -785,6 +785,11 @@ export function validateLabelTestWorkflowConfig(labelTestWorkflowConfig) {
     reviewRequests: validateReviewRequests(labelTestWorkflowConfig.reviewRequests ?? []),
     pathLabels: validatePathLabels(labelTestWorkflowConfig.pathLabels ?? []),
     // Defaults to whitelist so a config without "filterMode" distributes to no repositories until some are listed.
+    mergeQueueRepositories: validateRepositoryEntries(
+      labelTestWorkflowConfig.mergeQueueRepositories ?? [],
+      "mergeQueueRepositories",
+      { configPath: "config/label-test-workflow-config.jsonc" },
+    ),
     workflowDistribution: validateRepositorySelection(workflowDistribution, {
       configPath: "config/label-test-workflow-config.jsonc",
       keyPrefix: "workflowDistribution.",

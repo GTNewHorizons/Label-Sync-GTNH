@@ -130,7 +130,7 @@ Fork `pull_request_review` runs cannot access repository secrets or an `actions:
 
 A pull request shows one check until someone submits a review, and two afterwards. The refresh workflow reacts to every review regardless of labels, because GitHub cannot filter a workflow trigger by pull request label, and narrowing it with a job-level condition would publish a permanently skipped check instead. Reducing this to a single check in all cases would require a GitHub App posting a check run through the Checks API rather than distributed workflows.
 
-For repositories using a merge queue, require `label-test / label-test` on pull requests before they enter the queue. The generated caller also listens for `merge_group` checks. The reusable job skips the queue commit because it has no single pull request to inspect. This preserves the check name without running token or policy steps. The queue check does not revalidate changes to labels or approvals after admission.
+List repositories using a merge queue in `mergeQueueRepositories` in `config/label-test-workflow-config.jsonc`. Only listed repositories receive the `merge_group` trigger. Require `label-test / label-test` on pull requests before they enter the queue. The reusable job skips the queue commit because it has no single pull request to inspect. This preserves the check name without running token or policy steps. The queue check does not revalidate changes to labels or approvals after admission.
 
 ## 05 - Distribute-Label-Workflow
 

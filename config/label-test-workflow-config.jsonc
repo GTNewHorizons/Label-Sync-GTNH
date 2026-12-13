@@ -112,6 +112,9 @@
     { "label": "Performance", "reviewer": "teams/performance-review" }
   ],
 
+  // Only these repositories receive the merge_group trigger for Label Test.
+  "mergeQueueRepositories": ["GTNewHorizons/GT5-Unofficial"],
+
   // Chooses which repositories 05 - Distribute-Label-Workflow installs the Label Test workflows in. This is
   // separate from config/repository-filter.jsonc but uses the same format. The workflow's optional
   // "repositories" input overrides it for a single run.
