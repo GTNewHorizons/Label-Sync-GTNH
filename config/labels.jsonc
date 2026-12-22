@@ -73,6 +73,11 @@
     "description": "Buildscript update, dep update, adaptation to trivial breaking changes, etc."
   },
   {
+    "name": "Discord Ticket",
+    "color": "5865f2",
+    "description": "Requests ticket for PR via discord on addition. Deletes discord ticket on removal."
+  },
+  {
     "name": "Enhancement",
     "color": "84b6eb",
     "description": "Improve an existing mechanic. Please explain the change with a before/after comparison."
