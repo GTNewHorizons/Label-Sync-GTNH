@@ -50,7 +50,7 @@
   {
     "name": "Asset Change",
     "color": "ff48c2",
-    "description": "Changes assets, usually textures, and nothing more."
+    "description": "Automatically applied to changed assets, usually textures."
   },
   {
     "name": "Automated Review",
