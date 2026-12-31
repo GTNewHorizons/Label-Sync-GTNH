@@ -95,11 +95,12 @@ test("the reusable label test routes policy and refresh events inside one job", 
   assert.match(workflow, /name: Download review context\s*\n\s*if:\s*\$\{\{ github\.event_name == 'workflow_run' \}\}/);
   assert.match(workflow, /uses:\s*actions\/download-artifact@v8/);
   assert.match(workflow, /PULL_REQUEST_NUMBER:\s*\$\{\{ github\.event\.pull_request\.number \}\}/);
+  assert.match(workflow, /PULL_REQUEST_HEAD_SHA:\s*\$\{\{ github\.event\.pull_request\.head\.sha \}\}/);
   assert.match(workflow, /name: Check PR labels and approvals\s*\n\s*if:\s*\$\{\{ github\.event_name == 'pull_request_target' \}\}/);
   assert.match(workflow, /run:\s*node scripts\/check-pr-label-policy\.mjs/);
   assert.match(workflow, /issues:\s*read/);
   // Label and comment calls use the configured token; GITHUB_TOKEN downloads the artifact, posts the
-  // ignored-author status and reruns runs, so it never writes to pull requests.
+  // policy status and reruns runs, so it never writes to pull requests.
   assert.match(workflow, /pull-requests:\s*read/);
   assert.doesNotMatch(workflow, /pull-requests:\s*write/);
   assert.match(workflow, /statuses:\s*write/);

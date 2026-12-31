@@ -3,6 +3,7 @@ import { pathToFileURL } from "node:url";
 import { assert, normalizeName, readJsonc } from "./lib/config-utils.mjs";
 import { validateLabelTestWorkflowConfig, validateProperties } from "./lib/config-validation.mjs";
 import {
+  buildLabelTestStatus,
   buildRestrictedLabelComment,
   buildStickyLabelComment,
   describeReviewer,
@@ -532,7 +533,7 @@ async function applyReviewRequests({
   }
 }
 
-// Tells a first-time contributor why the check is failing. Only the first attempt of the "opened" run
+// Tells a first-time contributor why the check is pending. Only the first attempt of the "opened" run
 // comments, so reruns after a review never post it again or add it to older pull requests.
 async function welcomeFirstTimeContributor({
   token,
@@ -571,16 +572,25 @@ async function welcomeFirstTimeContributor({
   }
 }
 
+// Unmet rules are reported as a pending status instead of a failed job. This runs right after the labels
+// and reviews were read, so a run started by a later change always posts after this one.
+async function postLabelTestStatus({ token, targetRepository, headSha, result }) {
+  await githubRequest(token, "POST", `/repos/${targetRepository}/statuses/${headSha}`, {
+    ...buildLabelTestStatus(result),
+    target_url: `${process.env.GITHUB_SERVER_URL}/${targetRepository}/actions/runs/${process.env.GITHUB_RUN_ID}`,
+  });
+}
+
 function printEvaluation(result) {
   if (result.passed) {
     console.log("Label Test passed.");
     return;
   }
 
-  console.error("Label Test failed:");
+  console.log("Label Test is pending:");
 
   for (const failure of result.failures) {
-    console.error(`- ${failure}`);
+    console.log(`- ${failure}`);
   }
 }
 
@@ -599,10 +609,14 @@ async function main() {
   }
 
   const token = process.env.LABEL_SYNC_TOKEN;
+  const statusToken = process.env.GITHUB_TOKEN;
+  const headSha = process.env.PULL_REQUEST_HEAD_SHA;
   const targetRepository = process.env.TARGET_REPOSITORY;
   const pullRequestNumber = process.env.PULL_REQUEST_NUMBER;
 
   assert(token, "LABEL_SYNC_TOKEN is required unless --validate-only is used.");
+  assert(statusToken, "GITHUB_TOKEN is required.");
+  assert(headSha, "PULL_REQUEST_HEAD_SHA is required.");
   assert(targetRepository, "TARGET_REPOSITORY is required.");
   assert(pullRequestNumber && /^\d+$/.test(pullRequestNumber), "PULL_REQUEST_NUMBER must be a number.");
 
@@ -656,6 +670,7 @@ async function main() {
   });
 
   printEvaluation(result);
+  await postLabelTestStatus({ token: statusToken, targetRepository, headSha, result });
 
   await welcomeFirstTimeContributor({
     token,
@@ -679,10 +694,6 @@ async function main() {
     isAutomationActor,
     loadIssueEvents,
   });
-
-  if (!result.passed) {
-    process.exitCode = 1;
-  }
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {

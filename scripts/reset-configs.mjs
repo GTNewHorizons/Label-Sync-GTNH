@@ -106,7 +106,7 @@ const configDefaults = {
   // When true, Label Test posts a one-time comment when a first-time contributor from outside the organization
   // opens a PR that has none of the required labels. "First-time" is per repository.
   "firstTimeContributorComment": false,
-  "firstTimeContributorCommentText": "Thanks for the PR! The **Label Test** check is failing because this PR doesn't have a label yet. You don't need to do anything: a maintainer will add one when they review it.",
+  "firstTimeContributorCommentText": "Thanks for the PR! The **Label Test** check is pending because this PR doesn't have a label yet. You don't need to do anything: a maintainer will add one when they review it.",
 
   // Any matching PR label in this list fails the check.
   "failingLabels": [

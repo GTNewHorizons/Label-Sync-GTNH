@@ -418,7 +418,7 @@ function joinWithOr(values) {
 
 export const DEFAULT_STICKY_LABEL_COMMENT = "The **{label}** label is sticky and can only be removed by {removers}.";
 export const DEFAULT_RESTRICTED_LABEL_COMMENT = "The **{label}** label is restricted and can only be added by {adders}.";
-export const DEFAULT_FIRST_TIME_CONTRIBUTOR_COMMENT = "Thanks for the PR! The **Label Test** check is failing because this PR doesn't have a label yet. You don't need to do anything: a maintainer will add one when they review it.";
+export const DEFAULT_FIRST_TIME_CONTRIBUTOR_COMMENT = "Thanks for the PR! The **Label Test** check is pending because this PR doesn't have a label yet. You don't need to do anything: a maintainer will add one when they review it.";
 
 function fillTemplate(template, values) {
   return template.replace(/\{(\w+)\}/g, (placeholder, name) => values[name] ?? placeholder);
@@ -489,6 +489,23 @@ export function isFirstTimeContributor(pullRequest) {
   return typeof pullRequest?.author_association === "string"
     && !ESTABLISHED_ASSOCIATIONS.has(pullRequest.author_association)
     && pullRequest.user?.type !== "Bot";
+}
+
+// Matches the name of the check run GitHub creates for the job. When a check and a commit status share a
+// name, a rule requiring that name needs both to pass.
+export const LABEL_TEST_STATUS_CONTEXT = "label-test / label-test";
+const STATUS_DESCRIPTION_LIMIT = 140;
+
+export function buildLabelTestStatus(result) {
+  const description = result.passed ? "Label Test passed." : result.failures.join(" ");
+
+  return {
+    state: result.passed ? "success" : "pending",
+    context: LABEL_TEST_STATUS_CONTEXT,
+    description: description.length > STATUS_DESCRIPTION_LIMIT
+      ? `${description.slice(0, STATUS_DESCRIPTION_LIMIT - 3)}...`
+      : description,
+  };
 }
 
 export async function evaluatePrLabelTest({

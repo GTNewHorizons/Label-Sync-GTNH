@@ -6,11 +6,11 @@ import path from "node:path";
 import test from "node:test";
 import { fileURLToPath, pathToFileURL } from "node:url";
 
-import { isFirstTimeContributor } from "../scripts/lib/label-test-workflow.mjs";
+import { buildLabelTestStatus, isFirstTimeContributor } from "../scripts/lib/label-test-workflow.mjs";
 
 const script = fileURLToPath(new URL("../scripts/check-pr-label-policy.mjs", import.meta.url));
 
-// Runs the real script against a fake GitHub API and returns the comments it posted.
+// Runs the real script against a fake GitHub API and returns the comments and statuses it posted.
 async function runLabelTest({
   association = "NONE",
   userType = "User",
@@ -20,6 +20,7 @@ async function runLabelTest({
   enabled = true,
   membership = null,
   commentStatus = 201,
+  statusStatus = 201,
 } = {}) {
   const directory = await mkdtemp(path.join(os.tmpdir(), "label-test-"));
 
@@ -41,6 +42,10 @@ async function runLabelTest({
           console.log("POSTED " + JSON.parse(body).body);
           return json({}, ${commentStatus});
         }
+        if (method === "POST" && pathname === "/repos/example/mod/statuses/abc123") {
+          console.log("STATUS " + body);
+          return json({}, ${statusStatus});
+        }
         if (pathname === "/repos/example/mod/issues/7") return json(${JSON.stringify(issue)});
         if (pathname === "/repos/example/mod/pulls/7/reviews") return json([]);
         if (pathname === "/orgs/example/memberships/newbie") {
@@ -56,6 +61,10 @@ async function runLabelTest({
       env: {
         ...process.env,
         LABEL_SYNC_TOKEN: "token",
+        GITHUB_TOKEN: "status-token",
+        GITHUB_SERVER_URL: "https://github.com",
+        GITHUB_RUN_ID: "99",
+        PULL_REQUEST_HEAD_SHA: "abc123",
         TARGET_REPOSITORY: "example/mod",
         PULL_REQUEST_NUMBER: "7",
         LABEL_EVENT_ACTION: action,
@@ -65,6 +74,7 @@ async function runLabelTest({
     return {
       status: result.status,
       output: result.stdout + result.stderr,
+      statuses: result.stdout.split("\n").filter((line) => line.startsWith("STATUS ")).map((line) => JSON.parse(line.slice(7))),
       comments: result.stdout.split("\n").filter((line) => line.startsWith("POSTED ")).map((line) => line.slice(7)),
     };
   } finally {
@@ -84,11 +94,29 @@ test("isFirstTimeContributor accepts new authors and rejects established ones an
   assert.equal(isFirstTimeContributor({ author_association: "NONE", user: { type: "Bot" } }), false);
 });
 
-test("Label Test comments when a first-time contributor opens an unlabeled PR, and still fails", async () => {
+test("Label Test comments when a first-time contributor opens an unlabeled PR, and stays pending", async () => {
   const result = await runLabelTest();
   assert.deepEqual(result.comments, ["Welcome!"], result.output);
+  assert.equal(result.status, 0, result.output);
+  assert.deepEqual(result.statuses, [{
+    state: "pending",
+    context: "label-test / label-test",
+    description: "PR must have at least one required label: Bug.",
+    target_url: "https://github.com/example/mod/actions/runs/99",
+  }]);
+});
+
+test("Label Test fails when the pending status cannot be posted", async () => {
+  const result = await runLabelTest({ statusStatus: 403 });
   assert.equal(result.status, 1);
-  assert.match(result.output, /PR must have at least one required label/);
+  assert.deepEqual(result.comments, []);
+});
+
+test("Label Test status descriptions stay within GitHub's limit", () => {
+  const { state, description } = buildLabelTestStatus({ passed: false, failures: ["x".repeat(100), "y".repeat(100)] });
+  assert.equal(state, "pending");
+  assert.equal(description.length, 140);
+  assert.match(description, /\.\.\.$/);
 });
 
 test("Label Test does not comment when the first-time contributor comment does not apply", async () => {
@@ -105,7 +133,12 @@ test("Label Test does not comment when the first-time contributor comment does n
   for (const [name, options] of Object.entries(cases)) {
     const result = await runLabelTest(options);
     assert.deepEqual(result.comments, [], name);
-    assert.equal(result.status, name === "already labeled" ? 0 : 1, `${name}: ${result.output}`);
+    assert.equal(result.status, 0, `${name}: ${result.output}`);
+    assert.deepEqual(
+      result.statuses.map(({ state }) => state),
+      [name === "already labeled" ? "success" : "pending"],
+      name,
+    );
     assert.doesNotMatch(result.output, /comment failed|Unexpected request/, name);
   }
 });
@@ -113,6 +146,6 @@ test("Label Test does not comment when the first-time contributor comment does n
 test("Label Test reports a failed first-time contributor comment as a warning only", async () => {
   const result = await runLabelTest({ commentStatus: 403 });
   assert.match(result.output, /::warning title=First-time contributor comment failed::/);
-  assert.match(result.output, /PR must have at least one required label/);
-  assert.equal(result.status, 1);
+  assert.equal(result.statuses[0]?.state, "pending");
+  assert.equal(result.status, 0);
 });
