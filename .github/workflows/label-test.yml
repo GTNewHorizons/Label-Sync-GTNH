@@ -28,7 +28,7 @@ on:
 # SHA before the configured PAT or GitHub App token reruns the authoritative policy run.
 
 # Label and comment calls use the configured PAT or GitHub App token, which is what can read team
-# membership. GITHUB_TOKEN downloads the review artifact, posts the ignored-author status, and reruns the
+# membership. GITHUB_TOKEN downloads the review artifact, posts the policy status, and reruns the
 # policy run after a review (actions: write), so the configured App never needs Actions access. Callers
 # generated before actions: write was added fail to start until 05 - Distribute-Label-Workflow runs again.
 permissions:
@@ -90,8 +90,10 @@ jobs:
       - name: Check PR labels and approvals
         if: ${{ github.event_name == 'pull_request_target' }}
         env:
+          GITHUB_TOKEN: ${{ github.token }}
           TARGET_REPOSITORY: ${{ github.repository }}
           PULL_REQUEST_NUMBER: ${{ github.event.pull_request.number }}
+          PULL_REQUEST_HEAD_SHA: ${{ github.event.pull_request.head.sha }}
           LABEL_EVENT_ACTION: ${{ github.event.action }}
           LABEL_EVENT_LABEL: ${{ github.event.label.name }}
           LABEL_EVENT_SENDER: ${{ github.event.sender.login }}

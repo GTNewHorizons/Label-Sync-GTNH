@@ -3,6 +3,7 @@ import path from "node:path";
 import { pathToFileURL } from "node:url";
 import { normalizeName, readJsonc } from "./lib/config-utils.mjs";
 import { validateLabelTestWorkflowConfig } from "./lib/config-validation.mjs";
+import { LABEL_TEST_STATUS_CONTEXT } from "./lib/label-test-workflow.mjs";
 
 const RUNS_PER_PAGE = 100;
 const DEFAULT_MAX_PAGES = 5;
@@ -11,7 +12,6 @@ export const LABEL_TEST_RUN_NOT_FOUND = "LABEL_TEST_RUN_NOT_FOUND";
 export const LABEL_TEST_RUN_PENDING = "LABEL_TEST_RUN_PENDING";
 export const LABEL_TEST_RUN_BLOCKED = "LABEL_TEST_RUN_BLOCKED";
 export const REVIEW_SIGNAL_MISMATCH = "REVIEW_SIGNAL_MISMATCH";
-export const LABEL_TEST_STATUS_CONTEXT = "label-test / label-test";
 
 function parsePullRequestNumber(value) {
   const pullRequestNumber = Number(value);

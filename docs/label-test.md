@@ -11,7 +11,7 @@ The rules live only in `config/label-test-workflow-config.jsonc` in this reposit
     // "Feature"
   ],
   "firstTimeContributorComment": false,
-  "firstTimeContributorCommentText": "Thanks for the PR! The **Label Test** check is failing because this PR doesn't have a label yet. You don't need to do anything: a maintainer will add one when they review it.",
+  "firstTimeContributorCommentText": "Thanks for the PR! The **Label Test** check is pending because this PR doesn't have a label yet. You don't need to do anything: a maintainer will add one when they review it.",
   "failingLabels": [
     // "Blocked",
     // "Do Not Merge"
@@ -61,7 +61,8 @@ Behavior:
 
 - If `requiredLabels` is empty, the required-label gate is disabled and the check can pass with any labels or no labels.
 - If `requiredLabels` has entries, a PR must have at least one matching label.
-- Any matching `failingLabels` entry fails the check.
+- Any matching `failingLabels` entry blocks the check.
+- Unmet rules leave the job green and post a pending `label-test / label-test` commit status that lists them. It turns to success once the rules are met. A failed job means Label Test itself hit an error.
 - Pull requests opened by a login in `ignoredPullRequestAuthors` pass without applying label or protected-approval rules. Login matching is case-insensitive.
 - `repositoryLabels` keys must use the full, case-insensitive `owner/repository` name. Their required and failing labels are added to the organization-wide lists only for that repository.
 - A repository-specific required label enables the required-label gate for that repository even when the organization-wide `requiredLabels` list is empty.
@@ -73,11 +74,11 @@ Behavior:
 
 ## First-time contributor comment
 
-Contributors from outside the organization can't add labels, so the required-label check fails on their pull requests until a maintainer adds one. Set `firstTimeContributorComment` to `true` to post a comment explaining this. `firstTimeContributorCommentText` sets the message:
+Contributors from outside the organization can't add labels, so the required-label check stays pending on their pull requests until a maintainer adds one. Set `firstTimeContributorComment` to `true` to post a comment explaining this. `firstTimeContributorCommentText` sets the message:
 
 ```jsonc
 "firstTimeContributorComment": true,
-"firstTimeContributorCommentText": "Thanks for the PR! The **Label Test** check is failing because this PR doesn't have a label yet. You don't need to do anything: a maintainer will add one when they review it."
+"firstTimeContributorCommentText": "Thanks for the PR! The **Label Test** check is pending because this PR doesn't have a label yet. You don't need to do anything: a maintainer will add one when they review it."
 ```
 
 It is posted once, when the pull request is opened, and only if no required label is present. "First-time" is per repository: owners, organization members, collaborators and anyone who has already contributed to that repository don't get it, and neither do bots. It is off by default. A failure to comment is only a warning.
@@ -106,7 +107,7 @@ It is posted once, when the pull request is opened, and only if no required labe
 
 - `remover` uses the same syntax as protected label approvers: a GitHub user such as `UltraProdigy`, or a team such as `teams/admin`. GitHub App bot logins such as `label-sync-app[bot]` are also accepted, so an automation identity can be allowed to remove the label.
 - List several removers in one entry separated by commas, such as `"remover": "teams/admin, UltraProdigy"`, or repeat an entry with the same label. Any one of them can remove it.
-- Pair a sticky label with a `protectedLabelApprovals` entry to stop authors from removing a label to skip its required approval. The label is restored in the same run that evaluates the policy, so the required check stays failing until an approver approves.
+- Pair a sticky label with a `protectedLabelApprovals` entry to stop authors from removing a label to skip its required approval. The label is restored in the same run that evaluates the policy, so the required check stays pending until an approver approves.
 - The pull request's label history decides whether a missing sticky label was removed and by whom, using the most recent add or remove event for that label. Label Test only restores a label that was applied and then removed by someone who is not a remover. Sticky labels that were never applied to a pull request are not added.
 - Pull requests opened by an `ignoredPullRequestAuthors` login are skipped, like the other label rules.
 - Sticky labels are enforced on pull requests that call the Label Test workflow. Labels on issues are not affected.
@@ -163,7 +164,11 @@ Repository-specific rules are resolved centrally from the calling workflow's exi
 
 For team approval checks, the workflow token must be able to read the configured organization team membership. The same `properties.authentication` setup used by the label sync workflows is used for the reusable Label Test workflow.
 
-The policy job runs on `pull_request_target` only. Review submissions, edits, and dismissals are recorded by a separate unprivileged workflow, then the existing Label Test workflow handles its completion through `workflow_run` and reruns the latest completed policy run for that pull request. This lets a new approval replace an earlier failed result on the same required check. If GitHub suppressed the initial run because an ignored author created the pull request with `GITHUB_TOKEN`, the review continuation posts the required successful `label-test / label-test` commit status instead. This fallback occurs only after a human review event and only when no run exists for the pull request's exact head commit; it never reuses an older run from a recycled bot branch.
+The policy job runs on `pull_request_target` only. Review submissions, edits, and dismissals are recorded by a separate unprivileged workflow, then the existing Label Test workflow handles its completion through `workflow_run` and reruns the latest completed policy run for that pull request. This lets a new approval replace an earlier pending result on the same required check.
+
+The commit status deliberately shares its name with the job. [GitHub requires both to pass](https://docs.github.com/en/pull-requests/how-tos/merge-and-close-pull-requests/troubleshooting-required-status-checks) when a check and a commit status have the same name, so the pending status blocks merging without any branch protection changes. If the status can't be posted, the job fails instead.
+
+If GitHub suppressed the initial run because an ignored author created the pull request with `GITHUB_TOKEN`, the review continuation posts the required successful `label-test / label-test` commit status instead. This fallback occurs only after a human review event and only when no run exists for the pull request's exact head commit; it never reuses an older run from a recycled bot branch.
 
 Since December 2, 2026, GitHub blocks `pull_request_target` in public repositories unless an Actions event policy allows it. Without one, every Label Test run fails to start and the required check never appears. An organization owner can allow `pull_request_target` once for every repository in **Settings → Actions → Policies**, scoped to `.github/workflows/label-test.yml`. A review refresh never retries a run that failed to start: it reruns an older run for the same head commit if there is one, and otherwise fails with a `Label Test blocked by GitHub` error.
 

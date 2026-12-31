@@ -6,12 +6,12 @@ import {
   LABEL_TEST_RUN_NOT_FOUND,
   LABEL_TEST_RUN_PENDING,
   REVIEW_SIGNAL_MISMATCH,
-  LABEL_TEST_STATUS_CONTEXT,
   rerunLabelTestForPullRequest,
   rerunLabelTestForReviewSignal,
   selectLatestCompletedLabelTestRun,
   selectLatestPendingLabelTestRun,
 } from "../scripts/rerun-label-policy.mjs";
+import { LABEL_TEST_STATUS_CONTEXT } from "../scripts/lib/label-test-workflow.mjs";
 
 const FORK_HEAD = {
   pullRequestNumber: 42,
